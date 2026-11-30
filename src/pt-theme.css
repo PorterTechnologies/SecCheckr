@@ -1,0 +1,57 @@
+/* Porter Tech theme kit v1 · Copyright (C) 2026 Porter Tech LLC · SPDX-License-Identifier: AGPL-3.0-or-later
+   Source of truth: https://github.com/PorterTechnologies/vibecoded/tree/main/theme (each app keeps a copy).
+   COLOUR  sampled from the Porter Tech knight logo: green #195128, gold #db9227 (hi #f7ca63, lo #a7762a), black #0e0e0e.
+   THEME   dark is the default; light applies when the system prefers it, unless the visitor picked
+           a theme with the toggle (html[data-theme]). Every text token meets WCAG AA (4.5:1) on
+           --pt-bg, --pt-surface and --pt-surface-2; tests/contrast.test.mjs checks it.
+   BAR     .pt-bar is the black-and-gold brand bar. It always uses the dark tokens, in both themes. */
+:root{
+ --pt-green:#195128;--pt-gold:#db9227;--pt-gold-hi:#f7ca63;--pt-gold-lo:#a7762a;--pt-black:#0e0e0e;--pt-paper:#e6e6e6;
+ --pt-gold-grad:linear-gradient(90deg,#a7762a,#db9227 35%,#f7ca63 60%,#db9227 85%,#a7762a);
+ --pt-font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+ --pt-radius:14px;
+}
+:root,.pt-bar{
+ color-scheme:dark;
+ --pt-bg:#0b0d0b;--pt-surface:#131814;--pt-surface-2:#1b221d;--pt-line:#2c362f;
+ --pt-text:#eeece6;--pt-text-2:#bfc3ba;--pt-text-3:#9aa096;
+ --pt-link:#f7ca63;--pt-focus:#f7ca63;--pt-accent:#db9227;--pt-accent-text:#f7ca63;--pt-green-text:#7fc795;
+ --pt-btn:#db9227;--pt-btn-ink:#0e0e0e;--pt-btn-2:#1b221d;--pt-btn-2-ink:#eeece6;
+ --pt-soft:rgba(219,146,39,.14);--pt-shadow:0 10px 30px rgba(0,0,0,.45);
+ --pt-ok:#6cc08a;--pt-warn:#f0b53c;--pt-bad:#f2766a;--pt-info:#8fb4ff;
+ --pt-overlay:rgba(11,13,11,.92);
+}
+:root[data-theme=light]{
+ color-scheme:light;
+ --pt-bg:#f5f3ec;--pt-surface:#ffffff;--pt-surface-2:#ebe9e1;--pt-line:#d6d2c6;
+ --pt-text:#131613;--pt-text-2:#3f463f;--pt-text-3:#565d56;
+ --pt-link:#195128;--pt-focus:#195128;--pt-accent:#195128;--pt-accent-text:#8a5a10;--pt-green-text:#195128;
+ --pt-btn:#195128;--pt-btn-ink:#ffffff;--pt-btn-2:#ebe9e1;--pt-btn-2-ink:#131613;
+ --pt-soft:rgba(25,81,40,.09);--pt-shadow:0 10px 30px rgba(20,30,20,.14);
+ --pt-ok:#1e6b36;--pt-warn:#865700;--pt-bad:#b3261e;--pt-info:#1f5bb5;
+ --pt-overlay:rgba(245,243,236,.94);
+}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]){
+ color-scheme:light;
+ --pt-bg:#f5f3ec;--pt-surface:#ffffff;--pt-surface-2:#ebe9e1;--pt-line:#d6d2c6;
+ --pt-text:#131613;--pt-text-2:#3f463f;--pt-text-3:#565d56;
+ --pt-link:#195128;--pt-focus:#195128;--pt-accent:#195128;--pt-accent-text:#8a5a10;--pt-green-text:#195128;
+ --pt-btn:#195128;--pt-btn-ink:#ffffff;--pt-btn-2:#ebe9e1;--pt-btn-2-ink:#131613;
+ --pt-soft:rgba(25,81,40,.09);--pt-shadow:0 10px 30px rgba(20,30,20,.14);
+ --pt-ok:#1e6b36;--pt-warn:#865700;--pt-bad:#b3261e;--pt-info:#1f5bb5;
+ --pt-overlay:rgba(245,243,236,.94);
+}}
+
+/* Brand bar: black ground, gold rule, the knight mark linking home to the app directory. */
+.pt-bar{background:var(--pt-black);color:var(--pt-text);border-bottom:2px solid transparent;border-image:var(--pt-gold-grad) 1}
+.pt-home{display:inline-flex;align-items:center;flex:none;border-radius:9px;text-decoration:none}
+.pt-mark{display:block;width:44px;height:32px;border-radius:7px;background:var(--pt-paper) url("data:image/png;base64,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") center/contain no-repeat;box-shadow:0 0 0 1px rgba(247,202,99,.55)}
+.pt-home:focus-visible,.pt-toggle:focus-visible{outline:2px solid var(--pt-gold-hi);outline-offset:2px}
+
+/* Theme toggle: shows the theme you'd switch to. */
+.pt-toggle{flex:none;display:inline-grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:1px solid rgba(247,202,99,.45);border-radius:50%;background:transparent;color:var(--pt-gold-hi);cursor:pointer;line-height:0}
+.pt-toggle:hover{background:rgba(247,202,99,.12)}
+.pt-toggle svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pt-toggle .pt-sun{display:none}
+.pt-toggle[data-next=light] .pt-sun{display:block}.pt-toggle[data-next=light] .pt-moon{display:none}
+@media (prefers-reduced-motion:no-preference){html.pt-anim,html.pt-anim *{transition:background-color .2s ease,border-color .2s ease,color .2s ease}}

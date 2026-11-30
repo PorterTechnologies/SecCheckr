@@ -47,7 +47,8 @@ def build_id() -> str:
 
 
 def render() -> str:
-    styles = (SRC / 'styles.css').read_text(encoding='utf-8')
+    # Porter Tech theme kit first (src/pt-theme.css, a copy of PorterTechnologies/vibecoded theme/), then the app's own styles.
+    styles = (SRC / 'pt-theme.css').read_text(encoding='utf-8') + (SRC / 'styles.css').read_text(encoding='utf-8')
     js = script()
     if '</script' in js.lower():
         sys.exit('build: src/js contains "</script"; split it, e.g. "<\\/script"')

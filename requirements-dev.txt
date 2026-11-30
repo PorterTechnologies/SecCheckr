@@ -1,0 +1,3 @@
+# Test-only dependencies; the build and the CLI need nothing beyond Python 3.10+.
+pytest==9.1.1
+playwright==1.63.0

@@ -1,21 +1,81 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- SecCheckr · Copyright (C) 2026 Porter Tech LLC · AGPL-3.0-or-later · source: https://github.com/PorterTechnologies/SecCheckr --><!-- build aecf4bec506a -->
+<!-- SecCheckr · Copyright (C) 2026 Porter Tech LLC · AGPL-3.0-or-later · source: https://github.com/PorterTechnologies/SecCheckr --><!-- build 77919c8d4f85 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+RB9qczkxC8JBgSAe2OeGdecpJth1ZcVQ/tEE2stOB4='; style-src 'unsafe-inline'; img-src data:; connect-src https://cloudflare-dns.com https://dns.google; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zoRLGnJAo3Ds/m+A1RIEhCbXyyCssUBrK+rhWUHNMy0='; style-src 'unsafe-inline'; img-src data:; connect-src https://cloudflare-dns.com https://dns.google; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>SecCheckr · website and email security check</title>
 <meta name="description" content="A free, plain-English security check for a small business's email and website: SPF, DKIM, DMARC, DNSSEC, certificates, security headers and broken links, with the fix for your host.">
-<meta name="theme-color" content="#0d1117">
+<meta name="theme-color" content="#0e0e0e">
+<meta name="color-scheme" content="dark light">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2338d39f'/%3E%3Cpath d='M16 5l9 4v6c0 6-4 10-9 12-5-2-9-6-9-12V9z' fill='%230d1117'/%3E%3Cpath d='M12 16l3 3 6-6' stroke='%2338d39f' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
+/* Porter Tech theme kit v1 · Copyright (C) 2026 Porter Tech LLC · SPDX-License-Identifier: AGPL-3.0-or-later
+   Source of truth: https://github.com/PorterTechnologies/vibecoded/tree/main/theme (each app keeps a copy).
+   COLOUR  sampled from the Porter Tech knight logo: green #195128, gold #db9227 (hi #f7ca63, lo #a7762a), black #0e0e0e.
+   THEME   dark is the default; light applies when the system prefers it, unless the visitor picked
+           a theme with the toggle (html[data-theme]). Every text token meets WCAG AA (4.5:1) on
+           --pt-bg, --pt-surface and --pt-surface-2; tests/contrast.test.mjs checks it.
+   BAR     .pt-bar is the black-and-gold brand bar. It always uses the dark tokens, in both themes. */
+:root{
+ --pt-green:#195128;--pt-gold:#db9227;--pt-gold-hi:#f7ca63;--pt-gold-lo:#a7762a;--pt-black:#0e0e0e;--pt-paper:#e6e6e6;
+ --pt-gold-grad:linear-gradient(90deg,#a7762a,#db9227 35%,#f7ca63 60%,#db9227 85%,#a7762a);
+ --pt-font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+ --pt-radius:14px;
+}
+:root,.pt-bar{
+ color-scheme:dark;
+ --pt-bg:#0b0d0b;--pt-surface:#131814;--pt-surface-2:#1b221d;--pt-line:#2c362f;
+ --pt-text:#eeece6;--pt-text-2:#bfc3ba;--pt-text-3:#9aa096;
+ --pt-link:#f7ca63;--pt-focus:#f7ca63;--pt-accent:#db9227;--pt-accent-text:#f7ca63;--pt-green-text:#7fc795;
+ --pt-btn:#db9227;--pt-btn-ink:#0e0e0e;--pt-btn-2:#1b221d;--pt-btn-2-ink:#eeece6;
+ --pt-soft:rgba(219,146,39,.14);--pt-shadow:0 10px 30px rgba(0,0,0,.45);
+ --pt-ok:#6cc08a;--pt-warn:#f0b53c;--pt-bad:#f2766a;--pt-info:#8fb4ff;
+ --pt-overlay:rgba(11,13,11,.92);
+}
+:root[data-theme=light]{
+ color-scheme:light;
+ --pt-bg:#f5f3ec;--pt-surface:#ffffff;--pt-surface-2:#ebe9e1;--pt-line:#d6d2c6;
+ --pt-text:#131613;--pt-text-2:#3f463f;--pt-text-3:#565d56;
+ --pt-link:#195128;--pt-focus:#195128;--pt-accent:#195128;--pt-accent-text:#8a5a10;--pt-green-text:#195128;
+ --pt-btn:#195128;--pt-btn-ink:#ffffff;--pt-btn-2:#ebe9e1;--pt-btn-2-ink:#131613;
+ --pt-soft:rgba(25,81,40,.09);--pt-shadow:0 10px 30px rgba(20,30,20,.14);
+ --pt-ok:#1e6b36;--pt-warn:#865700;--pt-bad:#b3261e;--pt-info:#1f5bb5;
+ --pt-overlay:rgba(245,243,236,.94);
+}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]){
+ color-scheme:light;
+ --pt-bg:#f5f3ec;--pt-surface:#ffffff;--pt-surface-2:#ebe9e1;--pt-line:#d6d2c6;
+ --pt-text:#131613;--pt-text-2:#3f463f;--pt-text-3:#565d56;
+ --pt-link:#195128;--pt-focus:#195128;--pt-accent:#195128;--pt-accent-text:#8a5a10;--pt-green-text:#195128;
+ --pt-btn:#195128;--pt-btn-ink:#ffffff;--pt-btn-2:#ebe9e1;--pt-btn-2-ink:#131613;
+ --pt-soft:rgba(25,81,40,.09);--pt-shadow:0 10px 30px rgba(20,30,20,.14);
+ --pt-ok:#1e6b36;--pt-warn:#865700;--pt-bad:#b3261e;--pt-info:#1f5bb5;
+ --pt-overlay:rgba(245,243,236,.94);
+}}
+
+/* Brand bar: black ground, gold rule, the knight mark linking home to the app directory. */
+.pt-bar{background:var(--pt-black);color:var(--pt-text);border-bottom:2px solid transparent;border-image:var(--pt-gold-grad) 1}
+.pt-home{display:inline-flex;align-items:center;flex:none;border-radius:9px;text-decoration:none}
+.pt-mark{display:block;width:44px;height:32px;border-radius:7px;background:var(--pt-paper) url("data:image/png;base64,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") center/contain no-repeat;box-shadow:0 0 0 1px rgba(247,202,99,.55)}
+.pt-home:focus-visible,.pt-toggle:focus-visible{outline:2px solid var(--pt-gold-hi);outline-offset:2px}
+
+/* Theme toggle: shows the theme you'd switch to. */
+.pt-toggle{flex:none;display:inline-grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:1px solid rgba(247,202,99,.45);border-radius:50%;background:transparent;color:var(--pt-gold-hi);cursor:pointer;line-height:0}
+.pt-toggle:hover{background:rgba(247,202,99,.12)}
+.pt-toggle svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pt-toggle .pt-sun{display:none}
+.pt-toggle[data-next=light] .pt-sun{display:block}.pt-toggle[data-next=light] .pt-moon{display:none}
+@media (prefers-reduced-motion:no-preference){html.pt-anim,html.pt-anim *{transition:background-color .2s ease,border-color .2s ease,color .2s ease}}
 /* SecCheckr styles · Copyright (C) 2026 Porter Tech LLC · SPDX-License-Identifier: AGPL-3.0-or-later */
 /* IDEA    an inspector's report card: one big letter, then the punch list, worst first
    COLOUR  night-console ground, signal green for pass, amber for warn, red for fail
    TYPE    system UI fonts only (no font files, no outside requests) */
-:root{color-scheme:dark;--bg:#0d1117;--bg2:#121820;--panel:#161d26;--panel2:#1d2631;--line:#2a3542;--ink:#e8edf2;--mute:#a3b0bd;--dim:#7d8a97;--ok:#38d39f;--warn:#f0b53c;--bad:#f2665a;--info:#7aa7ff;--accent:#38d39f;--accentInk:#062016}
+/* Colours come from the Porter Tech theme kit (pt-theme.css). Declared on .pt-bar too, so the
+   always-dark brand bar resolves them to its dark tokens in both themes. */
+:root,.pt-bar{--bg:var(--pt-bg);--bg2:var(--pt-surface-2);--panel:var(--pt-surface);--panel2:var(--pt-surface-2);--line:var(--pt-line);--ink:var(--pt-text);--mute:var(--pt-text-2);--dim:var(--pt-text-3);--ok:var(--pt-ok);--warn:var(--pt-warn);--bad:var(--pt-bad);--info:var(--pt-info);--accent:var(--pt-link);--btn:var(--pt-btn);--btnInk:var(--pt-btn-ink)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
@@ -25,21 +85,22 @@ h1,h2,h3{line-height:1.15;margin:0}
 p{margin:6px 0}
 .wrap{max-width:900px;margin:0 auto;padding:0 max(4vw,14px)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-header.top{border-bottom:1px solid var(--line);background:var(--bg2)}
-.topin{display:flex;align-items:baseline;gap:12px;height:56px;align-items:center}
-.brand{font-weight:700;font-size:21px;display:flex;align-items:center;gap:9px;letter-spacing:.2px}
+.topin{display:flex;align-items:center;gap:12px;height:60px}
+.brand{font-weight:700;font-size:21px;display:flex;align-items:center;gap:9px;letter-spacing:.2px;color:var(--ink);white-space:nowrap}
 .brand i{width:20px;height:22px;background:var(--accent);clip-path:polygon(50% 0,100% 18%,100% 50%,50% 100%,0 50%,0 18%)}
-.by{color:var(--dim);font-size:14px}
+.by{color:var(--mute);font-size:14px;margin-left:auto;text-decoration:none;padding:10px 4px;white-space:nowrap}
+.by:hover{color:var(--accent)}
+@media(max-width:400px){.by{display:none}}
 .hero{padding:30px 0 10px}
 h1{font-size:clamp(28px,5vw,40px);font-weight:700;max-width:22ch;text-wrap:balance}
 .sub{color:var(--mute);max-width:62ch;margin-top:10px}
 .ask{display:flex;gap:10px;margin:20px 0 8px}
 input,button{font:inherit}
 .ask input{flex:1;font-size:18px;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-height:52px}
-.ask input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+.ask input:focus{outline:2px solid var(--pt-focus);outline-offset:1px;border-color:transparent}
 button{cursor:pointer;border-radius:10px;min-height:44px;padding:0 18px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-weight:600}
-button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.ask button{background:var(--accent);color:var(--accentInk);border-color:var(--accent);font-size:18px;min-width:110px}
+button:focus-visible,a:focus-visible{outline:2px solid var(--pt-focus);outline-offset:2px}
+.ask button{background:var(--btn);color:var(--btnInk);border-color:var(--btn);font-size:18px;min-width:110px}
 button:disabled{opacity:.55;cursor:default}
 button.ghost{background:transparent}
 .err{color:var(--bad);font-weight:600}
@@ -80,7 +141,7 @@ button.ghost{background:transparent}
 .fd{padding:0 14px 12px;color:var(--mute);margin:0;overflow-wrap:anywhere}
 .fix{border-top:1px dashed var(--line);padding:10px 14px 14px;background:var(--bg2)}
 .fix ol{margin:6px 0;padding-left:22px}.fix li{margin:3px 0}
-.rec{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;background:var(--panel2);border-radius:8px;padding:10px 12px;margin:8px 0;font-size:14px}
+.rec{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;background:var(--panel);border-radius:8px;padding:10px 12px;margin:8px 0;font-size:14px}
 .rec dt{color:var(--dim)}.rec dd{margin:0;font-family:ui-monospace,SFMono-Regular,Consolas,Menlo,monospace;overflow-wrap:anywhere}
 .rec .copy{grid-column:1/-1;justify-self:start;margin-top:6px}
 .note{color:var(--mute);font-size:14px}
@@ -93,16 +154,18 @@ pre.cmd code{font:15px ui-monospace,SFMono-Regular,Consolas,Menlo,monospace;whit
 .copy{min-height:36px;padding:0 12px;font-size:14px;flex:none}
 .file{display:inline-flex;align-items:center;gap:10px;margin-top:8px;min-height:44px;padding:0 16px;border:1px dashed var(--accent);border-radius:10px;cursor:pointer;color:var(--accent);font-weight:600}
 .file input{position:absolute;opacity:0;width:1px;height:1px}
-.file:focus-within{outline:2px solid var(--accent);outline-offset:2px}
-.help{border-color:#24493d}
+.file:focus-within{outline:2px solid var(--pt-focus);outline-offset:2px}
+.help{border-color:var(--pt-green-text)}
 .foot{color:var(--dim);font-size:13px;padding:6px 0 40px}
 
 </style>
 </head>
 <body>
-<header class="top"><div class="wrap topin">
+<header class="top pt-bar"><div class="wrap topin">
+ <a class="pt-home" href="/vibecoded/" aria-label="All Porter Tech apps"><span class="pt-mark" aria-hidden="true"></span></a>
  <div class="brand"><i aria-hidden="true"></i>SecCheckr</div>
- <span class="by">by Porter Tech</span>
+ <a class="by" href="/vibecoded/">by Porter Tech</a>
+ <button type="button" class="pt-toggle" data-pt-toggle data-next="light" aria-label="Switch to light theme" title="Switch to light theme"><svg class="pt-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2 12h2.5M19.5 12H22M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg><svg class="pt-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1z"/></svg></button>
 </div></header>
 <main class="wrap">
  <section class="hero">
@@ -952,6 +1015,62 @@ $('#file').addEventListener('change', async e => {
 
 const initial = hashDomain();
 if (initial) run(initial);
+// Porter Tech theme toggle v1 · Copyright (C) 2026 Porter Tech LLC · SPDX-License-Identifier: AGPL-3.0-or-later
+// Source of truth: https://github.com/PorterTechnologies/vibecoded/tree/main/theme (each app keeps a copy).
+// Follows the system light/dark setting until the visitor presses a [data-pt-toggle] button. The pick is
+// kept in localStorage under "pt-theme", which every page under portertech.llc shares, so one choice
+// carries across the directory and every app. Pages listen for "pt-themechange" on document if they
+// draw something theme-dependent themselves (a map, a canvas).
+const PTTheme = (() => {
+  const KEY = 'pt-theme';
+  const root = document.documentElement;
+  const mq = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: light)') : null;
+  const valid = (v) => (v === 'light' || v === 'dark' ? v : null);
+  const stored = () => { try { return valid(localStorage.getItem(KEY)); } catch (e) { return null; } };
+  const system = () => (mq && mq.matches ? 'light' : 'dark');
+  const current = () => valid(root.getAttribute('data-theme')) || system();
+  let last = null;
+
+  function paint() {
+    const t = current();
+    const next = t === 'dark' ? 'light' : 'dark';
+    const label = `Switch to ${next} theme`;
+    document.querySelectorAll('[data-pt-toggle]').forEach((b) => {
+      b.setAttribute('data-next', next);
+      b.setAttribute('aria-label', label);
+      b.title = label;
+    });
+    if (t !== last) {
+      last = t;
+      document.dispatchEvent(new CustomEvent('pt-themechange', { detail: { theme: t } }));
+    }
+  }
+
+  function set(t, remember) {
+    t = valid(t);
+    if (t) root.setAttribute('data-theme', t); else root.removeAttribute('data-theme');
+    if (remember) { try { if (t) localStorage.setItem(KEY, t); else localStorage.removeItem(KEY); } catch (e) { /* private mode: still switches */ } }
+    paint();
+  }
+
+  function toggle() {
+    root.classList.add('pt-anim');
+    set(current() === 'dark' ? 'light' : 'dark', true);
+    setTimeout(() => root.classList.remove('pt-anim'), 300);
+  }
+
+  set(stored(), false);
+  document.addEventListener('click', (e) => {
+    const b = e.target && e.target.closest ? e.target.closest('[data-pt-toggle]') : null;
+    if (b) { e.preventDefault(); toggle(); }
+  });
+  if (mq) {
+    const onSystem = () => { if (!stored()) paint(); };
+    if (mq.addEventListener) mq.addEventListener('change', onSystem); else if (mq.addListener) mq.addListener(onSystem);
+  }
+  window.addEventListener('storage', (e) => { if (e.key === KEY) set(stored(), false); });
+  return { current, set, toggle, KEY };
+})();
 })();
 </script>
 </body>

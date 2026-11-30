@@ -232,3 +232,30 @@ test('grade bands and ranking', () => {
   const r = SC.rank([{ id: 'p', status: 'pass' }, { id: 'w', status: 'warn', penalty: 1 }, { id: 'f1', status: 'fail', penalty: 5 }, { id: 'f2', status: 'fail', penalty: 20 }]);
   assert.deepEqual([...r.map(x => x.id)], ['f2', 'f1', 'w', 'p']);
 });
+
+test('fixes to an existing SPF or DMARC record say edit, never add a second one', async () => {
+  const zone = {
+    'mixed.example NS': ['ns1.wordpress.com.', 'ns2.wordpress.com.'],
+    'mixed.example A': ['192.0.2.20'],
+    // Google Workspace plus Microsoft's domain-verification placeholder MX
+    'mixed.example MX': ['1 aspmx.l.google.com.', '32767 ms123456.msv1.invalid.'],
+    'mixed.example TXT': ['"v=spf1 include:_spf.wpcloud.com ~all"'],
+    '_spf.wpcloud.com TXT': ['"v=spf1 ip4:192.0.2.0/24 -all"'],
+    '_dmarc.mixed.example TXT': ['"v=DMARC1; p=none"'],
+  };
+  const { findings, ctx } = await SC.scanDns('mixed.example', fakeResolver(zone));
+  assert.deepEqual([...ctx.mx], ['aspmx.l.google.com'], '.invalid placeholder dropped');
+  assert.equal(ctx.mailHost.id, 'google');
+  for (const id of ['spf.provider', 'dmarc.none', 'dmarc.norua']) {
+    const f = findings.find(x => x.id === id);
+    assert.ok(f, id);
+    const steps = f.fix.steps.join(' ');
+    assert.match(steps, /already there/, id);
+    assert.match(steps, /Don't add a second one/, id);
+    assert.doesNotMatch(steps, /Add a record/, id);
+  }
+  assert.equal(findings.find(x => x.id === 'spf.provider').fix.record.value,
+    'v=spf1 include:_spf.google.com include:_spf.wpcloud.com ~all');
+  const tlsrpt = findings.find(x => x.id === 'tlsrpt.missing');
+  if (tlsrpt) assert.match(tlsrpt.fix.steps[0], /choose Add a record/);
+});

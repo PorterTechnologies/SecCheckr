@@ -3,17 +3,17 @@
 
 SC.DNS_HOSTS = [
   { id: 'wpcom', name: 'WordPress.com', match: /(^|\.)wordpress\.com$/,
-    add: d => `In WordPress.com, go to Upgrades → Domains, pick ${d}, open DNS records and choose Add a record.` },
+    open: d => `In WordPress.com, go to Upgrades → Domains, pick ${d} and open DNS records`, button: 'Add a record' },
   { id: 'godaddy', name: 'GoDaddy', match: /(^|\.)domaincontrol\.com$/,
-    add: d => `In GoDaddy, open Domain Portfolio, pick ${d}, go to DNS and choose Add New Record.` },
+    open: d => `In GoDaddy, open Domain Portfolio, pick ${d} and go to DNS`, button: 'Add New Record' },
   { id: 'cloudflare', name: 'Cloudflare', match: /(^|\.)ns\.cloudflare\.com$/,
-    add: d => `In Cloudflare, pick ${d}, go to DNS → Records and choose Add record.` },
+    open: d => `In Cloudflare, pick ${d} and go to DNS → Records`, button: 'Add record' },
   { id: 'route53', name: 'Amazon Route 53', match: /(^|\.)awsdns-[0-9]+\./,
-    add: d => `In the AWS console, open Route 53 → Hosted zones → ${d} and choose Create record.` },
+    open: d => `In the AWS console, open Route 53 → Hosted zones → ${d}`, button: 'Create record' },
   { id: 'azure', name: 'Azure DNS', match: /(^|\.)azure-dns\./,
-    add: d => `In the Azure portal, open DNS zones → ${d} and choose + Record set.` },
+    open: d => `In the Azure portal, open DNS zones → ${d}`, button: '+ Record set' },
   { id: 'namecheap', name: 'Namecheap', match: /(^|\.)registrar-servers\.com$/,
-    add: d => `In Namecheap, open Domain List, choose Manage next to ${d}, go to Advanced DNS and choose Add New Record.` },
+    open: d => `In Namecheap, open Domain List, choose Manage next to ${d} and go to Advanced DNS`, button: 'Add New Record' },
   { id: 'gcloud', name: 'Google Cloud DNS or Squarespace', match: /(^|\.)googledomains\.com$/ },
   { id: 'squarespace', name: 'Squarespace', match: /(^|\.)squarespacedns\.com$/ },
   { id: 'wix', name: 'Wix', match: /(^|\.)wixdns\.net$/ },
@@ -39,10 +39,16 @@ SC.detect = function (list, names) {
 // The MX value is "10 mx.example.com"; keep the host part.
 SC.mxHost = v => String(v).trim().split(/\s+/).slice(-1)[0].replace(/\.$/, '').toLowerCase();
 
-// Steps to add or change one DNS record, written for the detected host.
-SC.dnsSteps = function (ctx) {
+// Steps to add one DNS record, or with edit = { type, name } to change the one that's already there,
+// written for the detected host. Editing matters: a second SPF or DMARC record breaks both.
+SC.dnsSteps = function (ctx, edit) {
   const h = ctx.dnsHost;
-  if (h && h.add) return [h.add(ctx.domain)];
+  if (edit) {
+    const fix = `Find the ${edit.type} record named ${edit.name} that's already there and replace its value with the one above. Don't add a second one: two records break it.`;
+    if (h && h.open) return [`${h.open(ctx.domain)}.`, fix];
+    return [`Sign in wherever your DNS is hosted${h ? ` (${h.name})` : ''} and open the DNS settings for ${ctx.domain}.`, fix];
+  }
+  if (h && h.open) return [`${h.open(ctx.domain)} and choose ${h.button}.`];
   if (h) return [`Sign in to ${h.name}, where your DNS is hosted, and add the record in the DNS settings for ${ctx.domain}.`];
   const ns = (ctx.ns || []).slice(0, 2).join(', ');
   return [`Sign in wherever your DNS is hosted${ns ? ` (your nameservers are ${ns})` : ''} and add the record in the DNS settings for ${ctx.domain}.`];

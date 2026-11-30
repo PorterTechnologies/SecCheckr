@@ -108,33 +108,34 @@ SC.checkSpf = async function (ctx, txt, resolve) {
       15, { steps: [...steps, 'Merge them into one TXT record that starts with v=spf1 and delete the others.'] })];
   }
   const rec = recs[0];
+  const edit = SC.dnsSteps(ctx, { type: 'TXT (v=spf1)', name: ctx.domain });
   const st = await SC.spfAnalyze(rec, ctx.domain, resolve);
   ctx.spf = rec;
   ctx.spfLookups = st.lookups;
   const out = [];
   if (st.all === '+') out.push(F('spf.passall', area, 'fail', 'SPF lets anyone send as you',
     `The record ends in +all, which tells receivers every server on the internet may send as ${ctx.domain}.`,
-    15, { record: { type: 'TXT', name: ctx.domain, value: rec.replace(/(^|\s)\+?all(?=\s|$)/i, '$1-all') }, steps }));
+    15, { record: { type: 'TXT', name: ctx.domain, value: rec.replace(/(^|\s)\+?all(?=\s|$)/i, '$1-all') }, steps: edit }));
   else if (st.all === '?') out.push(F('spf.neutral', area, 'warn', 'SPF ends in ?all',
     '?all means "no opinion" about servers not on the list, so it doesn\'t help block spoofing.', 6,
-    { record: { type: 'TXT', name: ctx.domain, value: rec.replace(/(^|\s)\?all(?=\s|$)/i, '$1~all') }, steps }));
+    { record: { type: 'TXT', name: ctx.domain, value: rec.replace(/(^|\s)\?all(?=\s|$)/i, '$1~all') }, steps: edit }));
   else if (st.all === null) out.push(F('spf.noall', area, 'warn', 'SPF has no ending rule',
     'The record never says what to do with servers that aren\'t listed. End it with ~all or -all.', 6,
-    { record: { type: 'TXT', name: ctx.domain, value: `${rec} ~all` }, steps }));
+    { record: { type: 'TXT', name: ctx.domain, value: `${rec} ~all` }, steps: edit }));
   if (st.lookups > 10) out.push(F('spf.lookups', area, 'fail', `SPF needs ${st.lookups} DNS lookups (limit 10)`,
     'Past 10 lookups receivers give up and treat SPF as broken. Drop includes for services you no longer use, or replace one with its ip4: ranges.',
-    12, { steps }));
+    12, { steps: edit }));
   else if (st.lookups >= 9) out.push(F('spf.lookups-near', area, 'warn', `SPF uses ${st.lookups} of 10 DNS lookups`,
     'One more email service added to SPF will break it.', 2));
   if (st.problems.length) out.push(F('spf.errors', area, 'fail', 'SPF has errors',
-    st.problems.slice(0, 4).join('; ') + '.', st.voids > 2 ? 12 : 8, { steps }));
+    st.problems.slice(0, 4).join('; ') + '.', st.voids > 2 ? 12 : 8, { steps: edit }));
   if (st.ptr) out.push(F('spf.ptr', area, 'warn', 'SPF uses ptr',
-    'The ptr mechanism is slow and deprecated; some receivers ignore it. Replace it with ip4: or a:.', 3, { steps }));
+    'The ptr mechanism is slow and deprecated; some receivers ignore it. Replace it with ip4: or a:.', 3, { steps: edit }));
   const m = ctx.mailHost;
   if (m && m.spf && !st.includes.includes(m.spf)) out.push(F('spf.provider', area, 'warn',
     `SPF doesn't list ${m.name}`,
     `Your mail is handled by ${m.name}, but SPF doesn't include ${m.spf}. Mail you send may fail SPF.`, 6,
-    { record: { type: 'TXT', name: ctx.domain, value: rec.replace(/^v=spf1/i, `v=spf1 include:${m.spf}`) }, steps }));
+    { record: { type: 'TXT', name: ctx.domain, value: rec.replace(/^v=spf1/i, `v=spf1 include:${m.spf}`) }, steps: edit }));
   if (!out.some(f => f.status === 'fail' || f.status === 'warn')) out.push(F('spf.ok', area, 'pass',
     'SPF is set up', `One record, ending in ${st.all}all, using ${st.lookups} of 10 DNS lookups.`));
   return out;
@@ -168,6 +169,7 @@ SC.checkDmarc = async function (ctx, resolve) {
     'Receivers ignore DMARC when there\'s more than one record. Keep one and delete the rest.', 15, { steps })];
   const rec = recs[0];
   ctx.dmarc = rec;
+  const edit = SC.dnsSteps(ctx, { type: 'TXT', name: `_dmarc.${inherited || ctx.domain}` });
   const tags = SC.parseTags(rec);
   const p = (tags.p || '').toLowerCase();
   const where = inherited ? ` (inherited from ${inherited})` : '';
@@ -175,19 +177,19 @@ SC.checkDmarc = async function (ctx, resolve) {
   if (!['none', 'quarantine', 'reject'].includes(p)) {
     out.push(F('dmarc.invalid', area, 'fail', 'DMARC record has no valid policy',
       'The record needs p=none, p=quarantine or p=reject right after v=DMARC1.', 15,
-      { record: { type: 'TXT', name: `_dmarc.${ctx.domain}`, value: `v=DMARC1; p=none; rua=mailto:${rua}` }, steps }));
+      { record: { type: 'TXT', name: `_dmarc.${inherited || ctx.domain}`, value: `v=DMARC1; p=none; rua=mailto:${rua}` }, steps: edit }));
     return out;
   }
   if (p === 'none') out.push(F('dmarc.none', area, 'warn', 'DMARC only watches',
     `The policy is p=none${where}: receivers report spoofed mail but still deliver it. Once the reports look clean, move to quarantine.`,
-    10, { record: { type: 'TXT', name: `_dmarc.${inherited || ctx.domain}`, value: rec.replace(/(^|;)(\s*)p\s*=\s*none/i, '$1$2p=quarantine') }, steps }));
+    10, { record: { type: 'TXT', name: `_dmarc.${inherited || ctx.domain}`, value: rec.replace(/(^|;)(\s*)p\s*=\s*none/i, '$1$2p=quarantine') }, steps: edit }));
   else if (tags.pct && Number(tags.pct) < 100) out.push(F('dmarc.pct', area, 'warn', `DMARC applies to ${tags.pct}% of mail`,
-    `p=${p} with pct=${tags.pct} lets the rest of the failing mail through. Raise pct to 100 when you're ready.`, 3, { steps }));
+    `p=${p} with pct=${tags.pct} lets the rest of the failing mail through. Raise pct to 100 when you're ready.`, 3, { steps: edit }));
   if (!tags.rua) out.push(F('dmarc.norua', area, 'warn', 'DMARC sends no reports',
     'Without a rua= address you never learn who is sending mail as your domain.', 3,
-    { record: { type: 'TXT', name: `_dmarc.${inherited || ctx.domain}`, value: `${rec.replace(/;\s*$/, '')}; rua=mailto:${rua}` }, steps }));
+    { record: { type: 'TXT', name: `_dmarc.${inherited || ctx.domain}`, value: `${rec.replace(/;\s*$/, '')}; rua=mailto:${rua}` }, steps: edit }));
   if (tags.sp && tags.sp.toLowerCase() === 'none' && p !== 'none') out.push(F('dmarc.sp', area, 'warn',
-    'Subdomains are unprotected', `sp=none lets spoofers use made-up subdomains of ${ctx.domain}.`, 2, { steps }));
+    'Subdomains are unprotected', `sp=none lets spoofers use made-up subdomains of ${ctx.domain}.`, 2, { steps: edit }));
   if (!out.length) out.push(F('dmarc.ok', area, 'pass', `DMARC is enforcing (p=${p})`,
     `Mail that fails SPF and DKIM is ${p === 'reject' ? 'refused' : 'sent to spam'}${where}, and reports go to ${tags.rua}.`));
   return out;
@@ -274,7 +276,8 @@ SC.scanDns = async function (domain, resolve) {
 
   ctx.ns = ns.answers;
   ctx.dnsHost = SC.detect(SC.DNS_HOSTS, ns.answers);
-  const mxHosts = mx.answers.map(SC.mxHost);
+  // Drop .invalid placeholders such as Microsoft's msNNNN.msv1.invalid domain-verification MX.
+  const mxHosts = mx.answers.map(SC.mxHost).filter(h => !/(^|\.)invalid$/.test(h));
   ctx.mx = mxHosts;
   ctx.noMail = mxHosts.length === 1 && (mxHosts[0] === '' || mxHosts[0] === '.' || /^0\s+\.?$/.test(mx.answers[0]));
   ctx.mailHost = ctx.noMail ? null : SC.detect(SC.MAIL_HOSTS, mxHosts);

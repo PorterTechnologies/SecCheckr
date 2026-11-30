@@ -1,18 +1,20 @@
 # Build, test, and publish dist/ to the `site` branch.
 # WordPress.com GitHub Deployments watches `site` and copies it to /vibecoded/SecCheckr.
+# Pull requests run the same build and tests (and save light/dark screenshots) but never publish.
 name: Build, test, publish
 
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: publish-site
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.ref) || 'publish-site' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   publish:
@@ -43,9 +45,20 @@ jobs:
           python -m playwright install --with-deps chromium
 
       - name: CLI and UI tests
-        run: pytest -q
+        run: SHOTS_DIR=shots pytest -q
+
+      - name: Save light and dark screenshots
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: shots/
+          if-no-files-found: ignore
+          retention-days: 3
 
       - name: Publish dist/ to the site branch
+        if: github.event_name != 'pull_request'
         run: |
           set -euo pipefail
           git config --global user.name "github-actions[bot]"

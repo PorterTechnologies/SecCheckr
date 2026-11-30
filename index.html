@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- SecCheckr · Copyright (C) 2026 Porter Tech LLC · AGPL-3.0-or-later · source: https://github.com/PorterTechnologies/SecCheckr --><!-- build 4b4b7a1b09a2 -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-d/hsdnH4W9bZNJrbOaL4CQTY/niUgQ5fFQHqpN1CvMU='; style-src 'unsafe-inline'; img-src data:; connect-src https://cloudflare-dns.com https://dns.google; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>SecCheckr · website and email security check</title>
+<meta name="description" content="A free, plain-English security check for a small business's email and website: SPF, DKIM, DMARC, DNSSEC, certificates, security headers and broken links, with the fix for your host.">
+<meta name="theme-color" content="#0d1117">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2338d39f'/%3E%3Cpath d='M16 5l9 4v6c0 6-4 10-9 12-5-2-9-6-9-12V9z' fill='%230d1117'/%3E%3Cpath d='M12 16l3 3 6-6' stroke='%2338d39f' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+/* SecCheckr styles · Copyright (C) 2026 Porter Tech LLC · SPDX-License-Identifier: AGPL-3.0-or-later */
+/* IDEA    an inspector's report card: one big letter, then the punch list, worst first
+   COLOUR  night-console ground, signal green for pass, amber for warn, red for fail
+   TYPE    system UI fonts only (no font files, no outside requests) */
+:root{color-scheme:dark;--bg:#0d1117;--bg2:#121820;--panel:#161d26;--panel2:#1d2631;--line:#2a3542;--ink:#e8edf2;--mute:#a3b0bd;--dim:#7d8a97;--ok:#38d39f;--warn:#f0b53c;--bad:#f2665a;--info:#7aa7ff;--accent:#38d39f;--accentInk:#062016}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif}
+a{color:var(--accent);text-underline-offset:2px}
+h1,h2,h3{line-height:1.15;margin:0}
+p{margin:6px 0}
+.wrap{max-width:900px;margin:0 auto;padding:0 max(4vw,14px)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+header.top{border-bottom:1px solid var(--line);background:var(--bg2)}
+.topin{display:flex;align-items:baseline;gap:12px;height:56px;align-items:center}
+.brand{font-weight:700;font-size:21px;display:flex;align-items:center;gap:9px;letter-spacing:.2px}
+.brand i{width:20px;height:22px;background:var(--accent);clip-path:polygon(50% 0,100% 18%,100% 50%,50% 100%,0 50%,0 18%)}
+.by{color:var(--dim);font-size:14px}
+.hero{padding:30px 0 10px}
+h1{font-size:clamp(28px,5vw,40px);font-weight:700;max-width:22ch;text-wrap:balance}
+.sub{color:var(--mute);max-width:62ch;margin-top:10px}
+.ask{display:flex;gap:10px;margin:20px 0 8px}
+input,button{font:inherit}
+.ask input{flex:1;font-size:18px;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-height:52px}
+.ask input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+button{cursor:pointer;border-radius:10px;min-height:44px;padding:0 18px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-weight:600}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ask button{background:var(--accent);color:var(--accentInk);border-color:var(--accent);font-size:18px;min-width:110px}
+button:disabled{opacity:.55;cursor:default}
+button.ghost{background:transparent}
+.err{color:var(--bad);font-weight:600}
+.bad{color:var(--bad)}
+.fine{color:var(--dim);font-size:14px;max-width:70ch}
+.busy{display:flex;gap:10px;align-items:center;color:var(--mute);padding:18px 0}
+.spin{width:18px;height:18px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+.report{padding:16px 0}
+.card{display:flex;gap:22px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+.gradebox{flex:none;width:112px;height:112px;border-radius:14px;display:grid;place-items:center;align-content:center;background:var(--panel2);border:2px solid var(--line)}
+.letter{font-size:64px;font-weight:800;line-height:1}
+.score{color:var(--mute);font-size:14px}
+.g-A .gradebox,.g-B .gradebox{border-color:var(--ok)}.g-A .letter,.g-B .letter{color:var(--ok)}
+.g-C .gradebox{border-color:var(--warn)}.g-C .letter{color:var(--warn)}
+.g-D .gradebox,.g-F .gradebox{border-color:var(--bad)}.g-D .letter,.g-F .letter{color:var(--bad)}
+.kicker{color:var(--dim);font-size:13px;text-transform:uppercase;letter-spacing:.6px;margin:0}
+.card h2{font-size:24px;margin:2px 0 4px;overflow-wrap:anywhere}
+.counts{margin:0}.counts b{font-weight:700}
+.meta{color:var(--mute);font-size:14px}
+.cardbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+@media(max-width:560px){.card{flex-direction:column;align-items:flex-start}.ask{flex-direction:column}.ask button{width:100%}}
+.firstfix{margin:20px 0 6px;font-size:20px}
+.area{margin-top:22px}
+.area>h3{font-size:19px;padding-bottom:6px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
+.area>h3 span{color:var(--dim);font-size:14px;font-weight:400}
+.f{border:1px solid var(--line);border-left-width:4px;border-radius:10px;background:var(--panel);margin:10px 0;overflow:hidden}
+.f.fail{border-left-color:var(--bad)}.f.warn{border-left-color:var(--warn)}.f.pass{border-left-color:var(--ok)}.f.info{border-left-color:var(--info)}
+.f>summary,.f>.fh{display:flex;gap:10px;align-items:baseline;padding:12px 14px;list-style:none;cursor:pointer}
+.f>.fh{cursor:default}
+.f>summary::-webkit-details-marker{display:none}
+.f>summary::after{content:"Fix";margin-left:auto;color:var(--accent);font-size:14px;font-weight:600;flex:none}
+.f[open]>summary::after{content:"Hide"}
+.pill{flex:none;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;padding:1px 8px;border-radius:999px;background:var(--panel2)}
+.fail .pill{color:var(--bad)}.warn .pill{color:var(--warn)}.pass .pill{color:var(--ok)}.info .pill{color:var(--info)}
+.ft{font-weight:600}
+.fd{padding:0 14px 12px;color:var(--mute);margin:0;overflow-wrap:anywhere}
+.fix{border-top:1px dashed var(--line);padding:10px 14px 14px;background:var(--bg2)}
+.fix ol{margin:6px 0;padding-left:22px}.fix li{margin:3px 0}
+.rec{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;background:var(--panel2);border-radius:8px;padding:10px 12px;margin:8px 0;font-size:14px}
+.rec dt{color:var(--dim)}.rec dd{margin:0;font-family:ui-monospace,SFMono-Regular,Consolas,Menlo,monospace;overflow-wrap:anywhere}
+.rec .copy{grid-column:1/-1;justify-self:start;margin-top:6px}
+.note{color:var(--mute);font-size:14px}
+.list{font-size:14px;max-height:260px;overflow:auto;margin:6px 0 0;padding-left:20px;color:var(--mute)}
+.list li{overflow-wrap:anywhere}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:26px 0}
+.panel h2{font-size:21px;margin-bottom:6px}
+pre.cmd{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:8px 8px 8px 14px;margin:10px 0;overflow-x:auto}
+pre.cmd code{font:15px ui-monospace,SFMono-Regular,Consolas,Menlo,monospace;white-space:pre}
+.copy{min-height:36px;padding:0 12px;font-size:14px;flex:none}
+.file{display:inline-flex;align-items:center;gap:10px;margin-top:8px;min-height:44px;padding:0 16px;border:1px dashed var(--accent);border-radius:10px;cursor:pointer;color:var(--accent);font-weight:600}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+.file:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.help{border-color:#24493d}
+.foot{color:var(--dim);font-size:13px;padding:6px 0 40px}
+
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap topin">
+ <div class="brand"><i aria-hidden="true"></i>SecCheckr</div>
+ <span class="by">by Porter Tech</span>
+</div></header>
+<main class="wrap">
+ <section class="hero">
+  <h1>Is your business email and website locked down?</h1>
+  <p class="sub">One plain-English report on what stops spoofed email and what keeps your site trusted, with the exact fix for your host.</p>
+  <form id="form" class="ask" autocomplete="off" novalidate>
+   <label for="domain" class="sr">Your domain</label>
+   <input id="domain" name="domain" inputmode="url" autocapitalize="none" spellcheck="false" placeholder="yourbusiness.com" required>
+   <button id="go" type="submit">Check</button>
+  </form>
+  <p class="err" id="err" role="alert" hidden></p>
+  <p class="fine">Free, no sign-up. Your browser asks public DNS (Cloudflare, or Google if Cloudflare doesn't answer) the same questions any mail server would. Nothing is sent to or kept by Porter Tech.</p>
+ </section>
+
+ <section id="busy" class="busy" hidden aria-live="polite"><span class="spin" aria-hidden="true"></span><span id="busyText">Checking…</span></section>
+
+ <section id="report" class="report" hidden>
+  <div class="card" id="card">
+   <div class="gradebox"><div class="letter" id="letter"></div><div class="score" id="score"></div></div>
+   <div class="cardtxt">
+    <p class="kicker" id="kicker"></p>
+    <h2 id="verdict"></h2>
+    <p class="counts" id="counts"></p>
+    <p class="meta" id="hosts"></p>
+    <div class="cardbtns"><button type="button" id="share" class="ghost">Copy link to this report</button><button type="button" id="rerun" class="ghost">Check again</button></div>
+   </div>
+  </div>
+  <div id="first"></div>
+  <div id="areas"></div>
+ </section>
+
+ <section class="panel" id="full">
+  <h2>Add the website checks</h2>
+  <p>A web page can't read another site's certificate or headers, so the website half of the check runs on your computer. Download <a href="seccheckr.py" download>seccheckr.py</a> (needs Python 3.10 or newer, nothing else), then run:</p>
+  <pre class="cmd"><code id="cmd">python seccheckr.py yourbusiness.com</code><button type="button" class="copy" data-copy="#cmd">Copy</button></pre>
+  <p>It checks the certificate, the HTTPS redirect, security headers, and up to 150 pages for broken links and insecure files, then saves a report file. Open that file here to add it to the grade. The file never leaves your browser.</p>
+  <label class="file"><input type="file" id="file" accept=".json,application/json"><span>Open a scan report (.json)</span></label>
+  <p class="err" id="fileErr" role="alert" hidden></p>
+ </section>
+
+ <section class="panel help">
+  <h2>Want it fixed for you?</h2>
+  <p>Porter Tech LLC can set these up for you and re-check them every month, so a lapsed certificate or a deleted DNS record doesn't turn into a surprise. <a href="https://portertech.llc/" rel="noopener">Get in touch at portertech.llc</a>.</p>
+ </section>
+</main>
+<footer class="wrap foot">
+ <p>SecCheckr is free software under the <a href="LICENSE">GNU AGPL v3</a>. Grades are a guide, not an audit: a clean report doesn't prove a site is secure. Menu names in the fix steps are as of late 2026 and can move.</p>
+</footer>
+<script>
+(()=>{'use strict';
+// SecCheckr · Copyright (C) 2026 Porter Tech LLC · SPDX-License-Identifier: AGPL-3.0-or-later
+// Files 00-05 are the engine: pure logic, no DOM, so tests/engine.test.mjs can run them in Node.
+// Files 06+ are the page. build.py concatenates all of them, in name order, into one script.
+const SC = {};
+// DNS over HTTPS. The browser asks a public resolver's JSON API directly; nothing goes to Porter Tech.
+SC.TYPES = { A: 1, NS: 2, CNAME: 5, MX: 15, TXT: 16, AAAA: 28, DS: 43, CAA: 257 };
+
+// Keep the origins in step with DOH in build.py (they make up the page's connect-src).
+SC.RESOLVERS = [
+  { name: 'Cloudflare', url: (n, t) => `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(n)}&type=${t}`,
+    headers: { accept: 'application/dns-json' } },
+  { name: 'Google', url: (n, t) => `https://dns.google/resolve?name=${encodeURIComponent(n)}&type=${t}`,
+    headers: {} },
+];
+
+// TXT data arrives as one or more quoted chunks: "v=spf1 include:a" " -all". Join them.
+SC.joinTxt = function (data) {
+  const s = String(data);
+  const chunks = [...s.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map(m => m[1].replace(/\\(.)/g, '$1'));
+  return chunks.length ? chunks.join('') : s;
+};
+
+// CAA may come back in RFC 3597 generic form: \# 22 00 05 69 73 73 75 65 ...
+SC.decodeCaa = function (data) {
+  const s = String(data).trim();
+  const m = /^\\#\s+\d+\s+([0-9a-f\s]+)$/i.exec(s);
+  if (!m) return s;
+  const hex = m[1].replace(/\s+/g, '');
+  const bytes = [];
+  for (let i = 0; i + 1 < hex.length; i += 2) bytes.push(parseInt(hex.slice(i, i + 2), 16));
+  if (bytes.length < 2) return s;
+  const flags = bytes[0], len = bytes[1];
+  const text = b => String.fromCharCode(...b);
+  return `${flags} ${text(bytes.slice(2, 2 + len))} "${text(bytes.slice(2 + len))}"`;
+};
+
+SC.cleanData = function (type, data) {
+  if (type === 'TXT') return SC.joinTxt(data);
+  if (type === 'CAA') return SC.decodeCaa(data);
+  if (type === 'NS' || type === 'CNAME') return String(data).toLowerCase().replace(/\.$/, '');
+  if (type === 'MX') return String(data).toLowerCase().trim();   // keep "0 ." intact for null MX
+  return String(data);
+};
+
+// Returns resolve(name, type) -> {status, ad, answers[], via}. Status follows DNS RCODEs:
+// 0 answer (possibly empty), 2 SERVFAIL (often broken DNSSEC), 3 the name does not exist.
+// Answers are cached for the life of the resolver, so a name is asked about once per scan.
+SC.makeResolver = function (fetchFn, resolvers = SC.RESOLVERS, onQuery = null) {
+  const cache = new Map();
+  async function query(name, type) {
+    const t = SC.TYPES[type];
+    if (!t) throw new Error(`unknown record type ${type}`);
+    let lastErr = null, servfail = null;
+    for (const r of resolvers) {
+      try {
+        const res = await fetchFn(r.url(name, t), { headers: r.headers });
+        if (!res.ok) throw new Error(`${r.name} answered HTTP ${res.status}`);
+        const j = await res.json();
+        if (typeof j.Status !== 'number') throw new Error(`${r.name} sent an unreadable answer`);
+        const out = {
+          status: j.Status, ad: !!j.AD, via: r.name,
+          answers: (j.Answer || []).filter(a => a.type === t).map(a => SC.cleanData(type, a.data)),
+        };
+        if (j.Status === 2) { servfail = out; continue; }   // ask the next resolver
+        return out;
+      } catch (e) { lastErr = e; }
+    }
+    if (servfail) return servfail;
+    throw new Error(`couldn't look up ${type} for ${name} (${lastErr ? lastErr.message : 'no resolver'})`);
+  }
+  return function resolve(name, type) {
+    const key = `${String(name).toLowerCase()} ${type}`;
+    if (!cache.has(key)) {
+      if (onQuery) onQuery(name, type);
+      cache.set(key, query(name, type));
+    }
+    return cache.get(key);
+  };
+};
+// Who hosts the DNS and the mail, from the NS and MX names, and where to click to fix things there.
+// Menu names are as of late 2026 and can move; the record itself is what matters.
+
+SC.DNS_HOSTS = [
+  { id: 'wpcom', name: 'WordPress.com', match: /(^|\.)wordpress\.com$/,
+    add: d => `In WordPress.com, go to Upgrades → Domains, pick ${d}, open DNS records and choose Add a record.` },
+  { id: 'godaddy', name: 'GoDaddy', match: /(^|\.)domaincontrol\.com$/,
+    add: d => `In GoDaddy, open Domain Portfolio, pick ${d}, go to DNS and choose Add New Record.` },
+  { id: 'cloudflare', name: 'Cloudflare', match: /(^|\.)ns\.cloudflare\.com$/,
+    add: d => `In Cloudflare, pick ${d}, go to DNS → Records and choose Add record.` },
+  { id: 'route53', name: 'Amazon Route 53', match: /(^|\.)awsdns-[0-9]+\./,
+    add: d => `In the AWS console, open Route 53 → Hosted zones → ${d} and choose Create record.` },
+  { id: 'azure', name: 'Azure DNS', match: /(^|\.)azure-dns\./,
+    add: d => `In the Azure portal, open DNS zones → ${d} and choose + Record set.` },
+  { id: 'namecheap', name: 'Namecheap', match: /(^|\.)registrar-servers\.com$/,
+    add: d => `In Namecheap, open Domain List, choose Manage next to ${d}, go to Advanced DNS and choose Add New Record.` },
+  { id: 'gcloud', name: 'Google Cloud DNS or Squarespace', match: /(^|\.)googledomains\.com$/ },
+  { id: 'squarespace', name: 'Squarespace', match: /(^|\.)squarespacedns\.com$/ },
+  { id: 'wix', name: 'Wix', match: /(^|\.)wixdns\.net$/ },
+  { id: 'ionos', name: 'IONOS', match: /(^|\.)ui-dns\.(com|org|de|biz)$/ },
+  { id: 'netsol', name: 'Network Solutions', match: /(^|\.)worldnic\.com$/ },
+];
+
+SC.MAIL_HOSTS = [
+  { id: 'm365', name: 'Microsoft 365', match: /\.mail\.protection\.outlook\.com$/, spf: 'spf.protection.outlook.com' },
+  { id: 'google', name: 'Google Workspace', match: /(^|\.)(google|googlemail)\.com$/, spf: '_spf.google.com' },
+  { id: 'zoho', name: 'Zoho Mail', match: /(^|\.)zoho\.(com|eu|in|com\.au)$/, spf: 'zohomail.com' },
+  { id: 'titan', name: 'Titan (WordPress.com email)', match: /(^|\.)titan\.email$/, spf: 'spf.titan.email' },
+  { id: 'godaddy', name: 'GoDaddy email', match: /(^|\.)secureserver\.net$/, spf: 'secureserver.net' },
+  { id: 'proofpoint', name: 'Proofpoint', match: /(^|\.)pphosted\.com$/ },
+  { id: 'mimecast', name: 'Mimecast', match: /(^|\.)mimecast\.com$/ },
+];
+
+SC.detect = function (list, names) {
+  for (const host of list) if (names.some(n => host.match.test(n))) return host;
+  return null;
+};
+
+// The MX value is "10 mx.example.com"; keep the host part.
+SC.mxHost = v => String(v).trim().split(/\s+/).slice(-1)[0].replace(/\.$/, '').toLowerCase();
+
+// Steps to add or change one DNS record, written for the detected host.
+SC.dnsSteps = function (ctx) {
+  const h = ctx.dnsHost;
+  if (h && h.add) return [h.add(ctx.domain)];
+  if (h) return [`Sign in to ${h.name}, where your DNS is hosted, and add the record in the DNS settings for ${ctx.domain}.`];
+  const ns = (ctx.ns || []).slice(0, 2).join(', ');
+  return [`Sign in wherever your DNS is hosted${ns ? ` (your nameservers are ${ns})` : ''} and add the record in the DNS settings for ${ctx.domain}.`];
+};
+
+SC.dkimSteps = function (ctx) {
+  const d = ctx.domain, m = ctx.mailHost;
+  if (m && m.id === 'm365') return [
+    'In the Microsoft Defender portal, go to Email & collaboration → Policies & rules → Threat policies → Email authentication settings → DKIM.',
+    `Pick ${d}. It shows two CNAME records, selector1 and selector2. Add both at your DNS host.`,
+    'Once they resolve, switch "Sign messages for this domain with DKIM signatures" on.',
+  ];
+  if (m && m.id === 'google') return [
+    'In the Google Admin console, go to Apps → Google Workspace → Gmail → Authenticate email.',
+    `Pick ${d}, choose Generate new record with a 2048-bit key, and add the TXT record it shows at your DNS host.`,
+    'Back in the Admin console, press Start authentication.',
+  ];
+  return [
+    `Your email provider${m ? ` (${m.name})` : ''} creates the DKIM key. Find DKIM in its admin settings.`,
+    'Add the record it gives you at your DNS host, then turn signing on.',
+  ];
+};
+
+SC.dnssecSteps = function (ctx) {
+  const h = ctx.dnsHost;
+  if (h && h.id === 'cloudflare') return [
+    `In Cloudflare, pick ${ctx.domain}, go to DNS → Settings and choose Enable DNSSEC.`,
+    'Cloudflare shows a DS record. If your registrar isn\'t Cloudflare, add that DS record at the registrar.',
+  ];
+  return [
+    `Turn DNSSEC on where your DNS is hosted${h ? ` (${h.name})` : ''}. The registrar then needs to publish the DS record it gives you; some hosts do both with one switch.`,
+    'Change nothing here if you plan to move DNS hosts soon: DNSSEC has to be switched off before a move.',
+  ];
+};
+
+// The SPF record we'd suggest, given what we know about the mail host.
+SC.suggestSpf = function (ctx) {
+  if (ctx.noMail) return 'v=spf1 -all';
+  const m = ctx.mailHost;
+  if (m && m.spf) return `v=spf1 include:${m.spf} ${m.id === 'm365' ? '-all' : '~all'}`;
+  return 'v=spf1 include:<your email provider\'s SPF domain> ~all';
+};
+// Email and DNS checks. Each check returns findings:
+//   {id, area, status: pass|warn|fail|info, title, detail, penalty, fix?: {record?, steps[], note?}}
+// penalty is points off a 100-point score; see 05_grade.js.
+
+SC.normalizeDomain = function (raw) {
+  let s = String(raw || '').trim();
+  if (!s) throw new Error('Type a domain, like example.com.');
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) s = 'http://' + s;
+  let host;
+  try { host = new URL(s).hostname; } catch (e) { throw new Error('That doesn\'t look like a domain. Try something like example.com.'); }
+  host = host.replace(/\.$/, '').toLowerCase();
+  if (host.startsWith('www.')) host = host.slice(4);
+  const labels = host.split('.');
+  const ok = host.length <= 253 && labels.length >= 2 &&
+    labels.every(l => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(l)) &&
+    /[a-z]/.test(labels[labels.length - 1]) && labels[labels.length - 1].length >= 2;
+  if (!ok) throw new Error('That doesn\'t look like a domain. Try something like example.com.');
+  return host;
+};
+
+const F = (id, area, status, title, detail, penalty = 0, fix = null) =>
+  ({ id, area, status, title, detail, penalty, ...(fix ? { fix } : {}) });
+
+SC.parseTags = function (rec) {
+  const tags = {};
+  for (const part of String(rec).split(';')) {
+    const i = part.indexOf('=');
+    if (i > 0) tags[part.slice(0, i).trim().toLowerCase()] = part.slice(i + 1).trim();
+  }
+  return tags;
+};
+
+const isSpf = t => /^v=spf1(\s|$)/i.test(t.trim());
+
+// Walk an SPF record and every include/redirect under it, counting the terms that cost a DNS
+// lookup (RFC 7208 allows 10) and the lookups that come back empty (2 allowed).
+SC.spfAnalyze = async function (record, domain, resolve) {
+  const st = { lookups: 0, voids: 0, ptr: false, problems: [], includes: [], all: null };
+  const seen = new Set([domain.toLowerCase()]);
+
+  async function fetchSpf(target) {
+    const r = await resolve(target, 'TXT');
+    return r.answers.filter(isSpf);
+  }
+
+  async function walk(rec, depth) {
+    let all = null, redirect = null;
+    const subs = [];
+    for (const raw of rec.trim().split(/\s+/).slice(1)) {
+      const term = raw.toLowerCase();
+      const q = /^[+\-~?]/.test(term) ? term[0] : '+';
+      const body = /^[+\-~?]/.test(term) ? term.slice(1) : term;
+      if (body.startsWith('redirect=')) { st.lookups++; redirect = body.slice(9); continue; }
+      if (body.startsWith('exp=') || /^[a-z][a-z0-9_.-]*=/.test(body)) continue;   // other modifiers
+      const name = body.split(/[:/]/)[0];
+      const value = body.includes(':') ? body.slice(body.indexOf(':') + 1) : '';
+      switch (name) {
+        case 'all': all = q; break;
+        case 'include': st.lookups++; subs.push(value); break;
+        case 'a': case 'mx': case 'exists': st.lookups++; break;
+        case 'ptr': st.lookups++; st.ptr = true; break;
+        case 'ip4': case 'ip6': break;
+        default: st.problems.push(`"${raw}" isn't a valid SPF term`);
+      }
+    }
+    if (depth >= 10) { st.problems.push('includes nest more than 10 deep'); return all; }
+    for (const target of subs) {
+      if (!target || target.includes('%{')) continue;   // macros can't be expanded without a sender
+      st.includes.push(target);
+      if (seen.has(target)) { st.problems.push(`include:${target} loops back on itself`); continue; }
+      seen.add(target);
+      if (st.lookups > 10) continue;
+      const recs = await fetchSpf(target);
+      if (!recs.length) { st.voids++; st.problems.push(`include:${target} points at a name with no SPF record`); continue; }
+      if (recs.length > 1) { st.problems.push(`include:${target} has more than one SPF record`); continue; }
+      await walk(recs[0], depth + 1);
+    }
+    if (redirect && all === null) {
+      st.includes.push(redirect);
+      if (seen.has(redirect)) { st.problems.push(`redirect=${redirect} loops back on itself`); return all; }
+      seen.add(redirect);
+      const recs = await fetchSpf(redirect);
+      if (recs.length !== 1) { st.voids++; st.problems.push(`redirect=${redirect} doesn't lead to exactly one SPF record`); return all; }
+      return walk(recs[0], depth + 1);
+    }
+    return all;
+  }
+
+  st.all = await walk(record, 0);
+  return st;
+};
+
+SC.checkSpf = async function (ctx, txt, resolve) {
+  const area = 'email';
+  const recs = txt.answers.filter(isSpf);
+  const suggest = { type: 'TXT', name: ctx.domain, value: SC.suggestSpf(ctx) };
+  const steps = SC.dnsSteps(ctx);
+  if (!recs.length) {
+    return [F('spf.missing', area, 'fail', 'No SPF record',
+      ctx.noMail
+        ? 'This domain doesn\'t send email, but without SPF anyone can send mail that claims to come from it.'
+        : 'SPF lists the servers allowed to send email as this domain. Without it, receivers can\'t tell your mail from a spoofer\'s, and more of it lands in spam.',
+      15, { record: suggest, steps })];
+  }
+  if (recs.length > 1) {
+    return [F('spf.multiple', area, 'fail', `${recs.length} SPF records`,
+      'A domain may have only one SPF record. With two or more, receivers treat SPF as broken and it protects nothing.',
+      15, { steps: [...steps, 'Merge them into one TXT record that starts with v=spf1 and delete the others.'] })];
+  }
+  const rec = recs[0];
+  const st = await SC.spfAnalyze(rec, ctx.domain, resolve);
+  ctx.spf = rec;
+  ctx.spfLookups = st.lookups;
+  const out = [];
+  if (st.all === '+') out.push(F('spf.passall', area, 'fail', 'SPF lets anyone send as you',
+    `The record ends in +all, which tells receivers every server on the internet may send as ${ctx.domain}.`,
+    15, { record: { type: 'TXT', name: ctx.domain, value: rec.replace(/(^|\s)\+?all(?=\s|$)/i, '$1-all') }, steps }));
+  else if (st.all === '?') out.push(F('spf.neutral', area, 'warn', 'SPF ends in ?all',
+    '?all means "no opinion" about servers not on the list, so it doesn\'t help block spoofing.', 6,
+    { record: { type: 'TXT', name: ctx.domain, value: rec.replace(/(^|\s)\?all(?=\s|$)/i, '$1~all') }, steps }));
+  else if (st.all === null) out.push(F('spf.noall', area, 'warn', 'SPF has no ending rule',
+    'The record never says what to do with servers that aren\'t listed. End it with ~all or -all.', 6,
+    { record: { type: 'TXT', name: ctx.domain, value: `${rec} ~all` }, steps }));
+  if (st.lookups > 10) out.push(F('spf.lookups', area, 'fail', `SPF needs ${st.lookups} DNS lookups (limit 10)`,
+    'Past 10 lookups receivers give up and treat SPF as broken. Drop includes for services you no longer use, or replace one with its ip4: ranges.',
+    12, { steps }));
+  else if (st.lookups >= 9) out.push(F('spf.lookups-near', area, 'warn', `SPF uses ${st.lookups} of 10 DNS lookups`,
+    'One more email service added to SPF will break it.', 2));
+  if (st.problems.length) out.push(F('spf.errors', area, 'fail', 'SPF has errors',
+    st.problems.slice(0, 4).join('; ') + '.', st.voids > 2 ? 12 : 8, { steps }));
+  if (st.ptr) out.push(F('spf.ptr', area, 'warn', 'SPF uses ptr',
+    'The ptr mechanism is slow and deprecated; some receivers ignore it. Replace it with ip4: or a:.', 3, { steps }));
+  const m = ctx.mailHost;
+  if (m && m.spf && !st.includes.includes(m.spf)) out.push(F('spf.provider', area, 'warn',
+    `SPF doesn't list ${m.name}`,
+    `Your mail is handled by ${m.name}, but SPF doesn't include ${m.spf}. Mail you send may fail SPF.`, 6,
+    { record: { type: 'TXT', name: ctx.domain, value: rec.replace(/^v=spf1/i, `v=spf1 include:${m.spf}`) }, steps }));
+  if (!out.some(f => f.status === 'fail' || f.status === 'warn')) out.push(F('spf.ok', area, 'pass',
+    'SPF is set up', `One record, ending in ${st.all}all, using ${st.lookups} of 10 DNS lookups.`));
+  return out;
+};
+
+SC.checkDmarc = async function (ctx, resolve) {
+  const area = 'email';
+  let r = await resolve(`_dmarc.${ctx.domain}`, 'TXT');
+  let recs = r.answers.filter(t => /^v=DMARC1(\s*;|\s*$)/i.test(t.trim()));
+  let inherited = null;
+  const labels = ctx.domain.split('.');
+  if (!recs.length && labels.length > 2) {
+    const parent = labels.slice(1).join('.');
+    r = await resolve(`_dmarc.${parent}`, 'TXT');
+    recs = r.answers.filter(t => /^v=DMARC1(\s*;|\s*$)/i.test(t.trim()));
+    if (recs.length) inherited = parent;
+  }
+  const rua = `dmarc-reports@${ctx.domain}`;
+  const steps = SC.dnsSteps(ctx);
+  if (!recs.length) {
+    return [F('dmarc.missing', area, 'fail', 'No DMARC record',
+      'DMARC tells receivers what to do with mail that fails SPF and DKIM, and sends you reports about who is sending as you. Without it, spoofed mail from your domain gets delivered.',
+      20, {
+        record: { type: 'TXT', name: `_dmarc.${ctx.domain}`,
+          value: ctx.noMail ? 'v=DMARC1; p=reject' : `v=DMARC1; p=none; rua=mailto:${rua}` },
+        steps,
+        note: ctx.noMail ? null : 'Start at p=none to collect reports. After two to four weeks with no surprises, change it to p=quarantine.',
+      })];
+  }
+  if (recs.length > 1) return [F('dmarc.multiple', area, 'fail', `${recs.length} DMARC records`,
+    'Receivers ignore DMARC when there\'s more than one record. Keep one and delete the rest.', 15, { steps })];
+  const rec = recs[0];
+  ctx.dmarc = rec;
+  const tags = SC.parseTags(rec);
+  const p = (tags.p || '').toLowerCase();
+  const where = inherited ? ` (inherited from ${inherited})` : '';
+  const out = [];
+  if (!['none', 'quarantine', 'reject'].includes(p)) {
+    out.push(F('dmarc.invalid', area, 'fail', 'DMARC record has no valid policy',
+      'The record needs p=none, p=quarantine or p=reject right after v=DMARC1.', 15,
+      { record: { type: 'TXT', name: `_dmarc.${ctx.domain}`, value: `v=DMARC1; p=none; rua=mailto:${rua}` }, steps }));
+    return out;
+  }
+  if (p === 'none') out.push(F('dmarc.none', area, 'warn', 'DMARC only watches',
+    `The policy is p=none${where}: receivers report spoofed mail but still deliver it. Once the reports look clean, move to quarantine.`,
+    10, { record: { type: 'TXT', name: `_dmarc.${inherited || ctx.domain}`, value: rec.replace(/(^|;)(\s*)p\s*=\s*none/i, '$1$2p=quarantine') }, steps }));
+  else if (tags.pct && Number(tags.pct) < 100) out.push(F('dmarc.pct', area, 'warn', `DMARC applies to ${tags.pct}% of mail`,
+    `p=${p} with pct=${tags.pct} lets the rest of the failing mail through. Raise pct to 100 when you're ready.`, 3, { steps }));
+  if (!tags.rua) out.push(F('dmarc.norua', area, 'warn', 'DMARC sends no reports',
+    'Without a rua= address you never learn who is sending mail as your domain.', 3,
+    { record: { type: 'TXT', name: `_dmarc.${inherited || ctx.domain}`, value: `${rec.replace(/;\s*$/, '')}; rua=mailto:${rua}` }, steps }));
+  if (tags.sp && tags.sp.toLowerCase() === 'none' && p !== 'none') out.push(F('dmarc.sp', area, 'warn',
+    'Subdomains are unprotected', `sp=none lets spoofers use made-up subdomains of ${ctx.domain}.`, 2, { steps }));
+  if (!out.length) out.push(F('dmarc.ok', area, 'pass', `DMARC is enforcing (p=${p})`,
+    `Mail that fails SPF and DKIM is ${p === 'reject' ? 'refused' : 'sent to spam'}${where}, and reports go to ${tags.rua}.`));
+  return out;
+};
+
+SC.DKIM_SELECTORS = ['selector1', 'selector2', 'google', 'default', 'k1', 'k2', 's1', 's2', 'dkim', 'mail', 'smtp', 'mxvault', 'titan1', 'zmail', 'protonmail'];
+
+SC.checkDkim = async function (ctx, resolve) {
+  const area = 'email';
+  const res = await Promise.all(SC.DKIM_SELECTORS.map(async sel => {
+    const r = await resolve(`${sel}._domainkey.${ctx.domain}`, 'TXT');
+    const key = r.answers.find(t => /(^|;)\s*p=/i.test(t) || /v=DKIM1/i.test(t));
+    return key ? { sel, revoked: /(^|;)\s*p=\s*(;|$)/i.test(key) } : null;
+  }));
+  const found = res.filter(Boolean);
+  const live = found.filter(k => !k.revoked).map(k => k.sel);
+  ctx.dkim = live;
+  if (live.length) return [F('dkim.ok', area, 'pass', 'DKIM signing key found',
+    `Published under ${live.join(', ')}. DKIM lets receivers prove your mail wasn't altered or forged.`)];
+  return [F('dkim.missing', area, 'warn', 'No DKIM key found',
+    `No key under the common selectors${ctx.mailHost ? ` for ${ctx.mailHost.name}` : ''}. Without DKIM, DMARC can only rely on SPF, which breaks when mail is forwarded. (A provider that uses an unusual selector name may still be signing; a test message's headers will show it.)`,
+    8, { steps: SC.dkimSteps(ctx) })];
+};
+
+SC.checkTransport = async function (ctx, resolve) {
+  const area = 'email';
+  const [sts, rpt] = await Promise.all([resolve(`_mta-sts.${ctx.domain}`, 'TXT'), resolve(`_smtp._tls.${ctx.domain}`, 'TXT')]);
+  const out = [];
+  if (sts.answers.some(t => /^v=STSv1/i.test(t.trim()))) out.push(F('mtasts.ok', area, 'pass', 'MTA-STS is on',
+    'Other mail servers must use encryption when delivering to you.'));
+  else out.push(F('mtasts.missing', area, 'warn', 'No MTA-STS',
+    'Mail to you can be delivered unencrypted if someone interferes with the connection. MTA-STS needs a TXT record plus a small policy file on mta-sts.' + ctx.domain + ', so it\'s a setup job rather than a single record.', 2));
+  if (rpt.answers.some(t => /^v=TLSRPTv1/i.test(t.trim()))) out.push(F('tlsrpt.ok', area, 'pass', 'TLS reporting is on',
+    'You get reports when another server can\'t deliver to you securely.'));
+  else out.push(F('tlsrpt.missing', area, 'warn', 'No TLS reporting',
+    'TLS-RPT sends you a daily report of delivery encryption failures.', 1,
+    { record: { type: 'TXT', name: `_smtp._tls.${ctx.domain}`, value: `v=TLSRPTv1; rua=mailto:tls-reports@${ctx.domain}` }, steps: SC.dnsSteps(ctx) }));
+  return out;
+};
+
+SC.checkDnssec = async function (ctx, nsResult, resolve) {
+  const area = 'dns';
+  const ds = await resolve(ctx.domain, 'DS');
+  if (!ds.answers.length) return [F('dnssec.off', area, 'warn', 'DNSSEC is off',
+    'DNSSEC signs your DNS so nobody can forge answers about your domain. Most small-business domains don\'t have it yet; it\'s worth turning on where your host makes it a single switch.',
+    3, { steps: SC.dnssecSteps(ctx) })];
+  if (nsResult.ad) return [F('dnssec.ok', area, 'pass', 'DNSSEC is on and validates', 'Answers about your domain are signed and the signatures check out.')];
+  return [F('dnssec.unvalidated', area, 'warn', 'DNSSEC is published but didn\'t validate',
+    'The registrar has a DS record, but the resolver didn\'t mark the answer as verified. Check the DNSSEC settings at your DNS host.', 6,
+    { steps: SC.dnssecSteps(ctx) })];
+};
+
+SC.checkCaa = async function (ctx, resolve) {
+  const area = 'dns';
+  const r = await resolve(ctx.domain, 'CAA');
+  const issuers = r.answers.map(a => /issue(wild)?\s+"([^"]*)"/i.exec(a)).filter(Boolean).map(m => m[2] || 'nobody');
+  if (r.answers.length) return [F('caa.ok', area, 'pass', 'Certificate issuers are limited (CAA)',
+    `Only ${[...new Set(issuers)].join(', ') || 'the listed authorities'} may issue certificates for ${ctx.domain}.`)];
+  const ca = ctx.dnsHost && ctx.dnsHost.id === 'wpcom' ? 'letsencrypt.org' : null;
+  return [F('caa.missing', area, 'warn', 'No CAA record',
+    'Any certificate authority may issue a certificate for your domain. A CAA record limits it to the one your web host uses.', 2,
+    { record: { type: 'CAA', name: ctx.domain, value: `0 issue "${ca || '<your host\'s certificate authority>'}"` },
+      steps: SC.dnsSteps(ctx),
+      note: ca ? 'WordPress.com issues its certificates through Let\'s Encrypt.' : 'Ask your web host which certificate authority it uses before adding this, or your next certificate renewal will fail.' })];
+};
+
+// The whole email + DNS scan. Throws on a domain that doesn't exist or resolvers we can't reach.
+SC.scanDns = async function (domain, resolve) {
+  const ctx = { domain };
+  const [ns, a, aaaa, mx, txt] = await Promise.all([
+    resolve(domain, 'NS'), resolve(domain, 'A'), resolve(domain, 'AAAA'), resolve(domain, 'MX'), resolve(domain, 'TXT')]);
+  if (ns.status === 3 && a.status === 3) {
+    const e = new Error(`${domain} doesn't exist in DNS. Check the spelling.`);
+    e.code = 'NXDOMAIN';
+    throw e;
+  }
+  const findings = [];
+  if (ns.status === 2 || mx.status === 2 || txt.status === 2) {
+    findings.push(F('dns.servfail', 'dns', 'fail', 'Public DNS can\'t answer for this domain',
+      'Both Cloudflare and Google returned errors (SERVFAIL). That usually means DNSSEC is broken, often after moving DNS hosts without switching it off first. Email and the website can be unreachable for many people.',
+      60, { steps: SC.dnssecSteps(ctx) }));
+    return { domain, ctx, findings };
+  }
+
+  ctx.ns = ns.answers;
+  ctx.dnsHost = SC.detect(SC.DNS_HOSTS, ns.answers);
+  const mxHosts = mx.answers.map(SC.mxHost);
+  ctx.mx = mxHosts;
+  ctx.noMail = mxHosts.length === 1 && (mxHosts[0] === '' || mxHosts[0] === '.' || /^0\s+\.?$/.test(mx.answers[0]));
+  ctx.mailHost = ctx.noMail ? null : SC.detect(SC.MAIL_HOSTS, mxHosts);
+
+  // Nameservers
+  if (!ns.answers.length) findings.push(F('ns.none', 'dns', 'info', 'No nameservers at this exact name',
+    `${domain} looks like part of a larger domain. Checks run against this name only.`));
+  else if (ns.answers.length < 2) findings.push(F('ns.single', 'dns', 'warn', 'Only one nameserver',
+    'If that one server is down, your website and email stop resolving. Hosts normally give you at least two.', 5));
+  else findings.push(F('ns.ok', 'dns', 'pass', `${ns.answers.length} nameservers${ctx.dnsHost ? ` at ${ctx.dnsHost.name}` : ''}`,
+    ns.answers.slice(0, 4).join(', ')));
+
+  // Website address
+  if (a.answers.length || aaaa.answers.length) findings.push(F('web.resolves', 'site', 'pass', 'Website address resolves',
+    [...a.answers, ...aaaa.answers].slice(0, 3).join(', ')));
+  else findings.push(F('web.none', 'site', 'info', 'No website at this name', `${domain} has no A or AAAA record.`));
+
+  // Mail routing
+  if (ctx.noMail) findings.push(F('mx.null', 'email', 'pass', 'Marked as not receiving email (null MX)',
+    'Good practice for a domain that doesn\'t use email.'));
+  else if (!mxHosts.length) {
+    ctx.noMail = true;
+    findings.push(F('mx.none', 'email', 'info', 'This domain doesn\'t receive email',
+      'There are no MX records. If you do use email here, something is wrong; if you don\'t, SPF and DMARC should still say so, to stop spoofing.'));
+  } else findings.push(F('mx.ok', 'email', 'pass', `Email goes to ${ctx.mailHost ? ctx.mailHost.name : mxHosts[0]}`,
+    mxHosts.slice(0, 3).join(', ')));
+
+  const groups = await Promise.all([
+    SC.checkSpf(ctx, txt, resolve),
+    SC.checkDmarc(ctx, resolve),
+    ctx.noMail ? [] : SC.checkDkim(ctx, resolve),
+    ctx.noMail ? [] : SC.checkTransport(ctx, resolve),
+    ns.answers.length ? SC.checkDnssec(ctx, ns, resolve) : [],
+    SC.checkCaa(ctx, resolve),
+  ]);
+  for (const g of groups) findings.push(...g);
+  return { domain, ctx, findings };
+};
+// Website findings from a report written by the SecCheckr CLI (cli/seccheckr.py).
+// A browser can't read another site's certificate or headers (CORS), so the CLI collects the raw
+// facts and this file grades them, keeping all the judgement in one place.
+
+SC.REPORT_TOOL = 'SecCheckr CLI';
+
+SC.readReport = function (text) {
+  let r;
+  try { r = JSON.parse(text); } catch (e) { throw new Error('That file isn\'t valid JSON.'); }
+  if (!r || r.tool !== SC.REPORT_TOOL || typeof r.domain !== 'string') {
+    throw new Error('That file isn\'t a SecCheckr scan report. Run seccheckr.py to make one.');
+  }
+  r.domain = SC.normalizeDomain(r.domain);
+  return r;
+};
+
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+SC.headerFindings = function (h) {
+  const area = 'site';
+  const v = {};
+  for (const [k, val] of Object.entries(h.values || {})) v[k.toLowerCase()] = String(val);
+  const out = [];
+  const steps = ['Security headers are set by the web host or a security plugin. On WordPress.com Business and Commerce plans, a headers plugin can add them; elsewhere ask your host or set them in the server config.'];
+  const hsts = v['strict-transport-security'];
+  const maxAge = hsts ? Number((/max-age\s*=\s*"?(\d+)/i.exec(hsts) || [])[1] || 0) : 0;
+  if (!hsts) out.push(F('hdr.hsts', area, 'warn', 'No HSTS header',
+    'HSTS tells browsers to always use HTTPS for your site, so a hostile Wi-Fi can\'t quietly downgrade visitors.', 5,
+    { record: { type: 'Header', name: 'Strict-Transport-Security', value: 'max-age=31536000' }, steps }));
+  else if (maxAge < 15552000) out.push(F('hdr.hsts-short', area, 'warn', 'HSTS is set for a short time',
+    `max-age is ${maxAge} seconds; six months (15552000) or more is the norm.`, 2, { steps }));
+  else out.push(F('hdr.hsts-ok', area, 'pass', 'HSTS is on', hsts));
+
+  const csp = v['content-security-policy'];
+  const frameOk = /frame-ancestors/i.test(csp || '') || /^(deny|sameorigin)$/i.test((v['x-frame-options'] || '').trim());
+  if (!csp) out.push(F('hdr.csp', area, 'warn', 'No Content-Security-Policy',
+    'A CSP limits which scripts can run on your pages, which blunts most injected-script attacks. It takes tuning, so start in report-only mode.', 3, { steps }));
+  else out.push(F('hdr.csp-ok', area, 'pass', 'Content-Security-Policy is set', csp.length > 120 ? csp.slice(0, 117) + '…' : csp));
+  if (!frameOk) out.push(F('hdr.frame', area, 'warn', 'Pages can be framed by other sites',
+    'Without X-Frame-Options or frame-ancestors, another site can show your pages inside its own and trick visitors into clicking.', 3,
+    { record: { type: 'Header', name: 'X-Frame-Options', value: 'SAMEORIGIN' }, steps }));
+  if (!/nosniff/i.test(v['x-content-type-options'] || '')) out.push(F('hdr.nosniff', area, 'warn', 'No X-Content-Type-Options',
+    'Stops browsers guessing file types, which closes a class of upload attacks.', 2,
+    { record: { type: 'Header', name: 'X-Content-Type-Options', value: 'nosniff' }, steps }));
+  if (!v['referrer-policy']) out.push(F('hdr.referrer', area, 'warn', 'No Referrer-Policy',
+    'Links from your site may pass full page addresses to other sites.', 1,
+    { record: { type: 'Header', name: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' }, steps }));
+  if (!v['permissions-policy']) out.push(F('hdr.permissions', area, 'warn', 'No Permissions-Policy',
+    'Lets you switch off camera, microphone and location for scripts you embed.', 1,
+    { record: { type: 'Header', name: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' }, steps }));
+  const leaks = ['server', 'x-powered-by'].filter(k => /\d/.test(v[k] || '')).map(k => `${k}: ${v[k]}`);
+  if (leaks.length) out.push(F('hdr.leak', area, 'warn', 'Server software versions are public',
+    `${leaks.join('; ')}. Version numbers help attackers pick an exploit.`, 2, { steps }));
+  return out;
+};
+
+SC.webFindings = function (r) {
+  const area = 'site';
+  const out = [];
+  const t = r.tls || {};
+  if (t.error && !t.handshake) out.push(F('tls.none', area, 'fail', 'No HTTPS on the website',
+    `Couldn't open a secure connection to ${t.host || r.domain}: ${t.error}`, 25,
+    { steps: ['Turn on HTTPS at your web host. Most hosts, WordPress.com included, issue a free certificate automatically.'] }));
+  else if (t.error) out.push(F('tls.invalid', area, 'fail', 'The certificate isn\'t trusted',
+    `Browsers will show a warning: ${t.error}`, 25,
+    { steps: ['Reissue the certificate at your web host, and make sure it covers both the bare domain and www.'] }));
+  else if (typeof t.days_left === 'number') {
+    if (t.days_left < 0) out.push(F('tls.expired', area, 'fail', 'The certificate has expired',
+      `It expired on ${t.not_after}. Visitors see a full-page warning.`, 25));
+    else if (t.days_left < 14) out.push(F('tls.expiring', area, 'fail', `The certificate expires in ${plural(t.days_left, 'day', 'days')}`,
+      `It runs out on ${t.not_after}. Automatic renewal should have happened by now; check the host.`, 15));
+    else if (t.days_left < 30) out.push(F('tls.soon', area, 'warn', `The certificate expires in ${t.days_left} days`,
+      `It runs out on ${t.not_after}. Fine if your host renews automatically; worth checking if not.`, 5));
+    else out.push(F('tls.ok', area, 'pass', 'The certificate is valid',
+      `Issued by ${t.issuer || 'a trusted authority'}, good until ${t.not_after} (${t.days_left} days).`));
+  }
+
+  const h = r.http || {};
+  if (h.redirects_to_https === false) out.push(F('http.noredirect', area, 'fail', 'http:// doesn\'t redirect to https://',
+    'Visitors who type the plain address stay on an unencrypted connection.', 10,
+    { steps: ['Turn on "force HTTPS" (sometimes called "redirect to HTTPS") at your web host.'] }));
+  else if (h.redirects_to_https) out.push(F('http.redirect-ok', area, 'pass', 'http:// redirects to https://', (h.chain || []).join(' → ')));
+
+  if (r.headers && r.headers.values) out.push(...SC.headerFindings(r.headers));
+
+  const l = r.links;
+  if (l) {
+    const bi = l.broken_internal || [], bo = l.broken_outbound || [], mixed = l.mixed_content || [], chains = l.redirect_chains || [];
+    const sample = (list, k) => list.slice(0, 3).map(x => `${x[k]}${x.status ? ` (${x.status})` : ''}`).join(', ');
+    if (bi.length) out.push(F('links.internal', area, 'fail', plural(bi.length, 'broken link on your own site', 'broken links on your own site'),
+      `For example ${sample(bi, 'url')}. The full list, with the page each is on, is below.`, Math.min(10, 2 * bi.length), { list: bi }));
+    if (bo.length) out.push(F('links.outbound', area, 'warn', plural(bo.length, 'broken link to another site', 'broken links to other sites'),
+      `For example ${sample(bo, 'url')}.`, Math.min(4, bo.length), { list: bo }));
+    if (mixed.length) out.push(F('links.mixed', area, 'fail', plural(mixed.length, 'insecure file on secure pages', 'insecure files on secure pages'),
+      'These load over http:// on an https:// page, so browsers block them or flag the page as not fully secure.', 8, { list: mixed }));
+    if (chains.length) out.push(F('links.chains', area, chains.length > 5 ? 'warn' : 'info', plural(chains.length, 'link goes through several redirects', 'links go through several redirects'),
+      'Each hop slows the page a little. Point the links at the final address.', chains.length > 5 ? 1 : 0, { list: chains }));
+    if (!bi.length && !bo.length && !mixed.length) out.push(F('links.ok', area, 'pass', 'No broken links found',
+      `Checked ${plural(l.pages_crawled || 0, 'page', 'pages')} and ${plural(l.links_checked || 0, 'link', 'links')}${l.truncated ? ' (stopped at the page limit)' : ''}.`));
+  }
+  return out;
+};
+// Score = 100 minus each finding's penalty. Penalties are set so one serious gap (no DMARC,
+// an expired certificate) costs a full letter or more, and several small ones add up.
+SC.grade = function (findings) {
+  const lost = findings.reduce((s, f) => s + (f.penalty || 0), 0);
+  const score = Math.max(0, 100 - lost);
+  const letter = score >= 90 ? 'A' : score >= 80 ? 'B' : score >= 70 ? 'C' : score >= 60 ? 'D' : 'F';
+  const count = s => findings.filter(f => f.status === s).length;
+  return { score, letter, fail: count('fail'), warn: count('warn'), pass: count('pass') };
+};
+
+// Worst first: fails, then warnings, each by penalty.
+SC.rank = function (findings) {
+  const order = { fail: 0, warn: 1, info: 2, pass: 3 };
+  return [...findings].sort((a, b) => order[a.status] - order[b.status] || (b.penalty || 0) - (a.penalty || 0));
+};
+// Page rendering. Everything that came from DNS or a report file goes in as text, never as HTML.
+
+const $ = s => document.querySelector(s);
+
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'text') el.textContent = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false) el.append(kid);
+  return el;
+}
+
+SC.copyText = async function (text, btn) {
+  const was = btn.textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    btn.textContent = 'Copied';
+  } catch (e) {
+    btn.textContent = 'Copy failed';
+  }
+  setTimeout(() => { btn.textContent = was; }, 1600);
+};
+
+const STATUS_WORD = { fail: 'Fix', warn: 'Improve', pass: 'OK', info: 'Note' };
+const AREAS = [
+  { id: 'email', name: 'Email', blurb: 'Stops other people sending mail as you' },
+  { id: 'dns', name: 'Domain and DNS', blurb: 'Keeps your domain\'s answers trustworthy' },
+  { id: 'site', name: 'Website', blurb: 'Certificate, HTTPS, headers and links' },
+];
+
+function listItem(x) {
+  if (x.page && x.url) return `${x.url} on ${x.page}`;
+  const bits = [x.url];
+  if (x.status) bits.push(`(${x.status})`);
+  if (x.hops) bits.push(`(${x.hops} redirects)`);
+  if (x.found_on) bits.push(`on ${x.found_on}`);
+  return bits.join(' ');
+}
+
+function fixBlock(f) {
+  const fx = f.fix;
+  if (!fx && !f.list) return null;
+  const parts = [];
+  if (fx && fx.record) {
+    const r = fx.record;
+    const copyBtn = h('button', { type: 'button', class: 'copy', text: 'Copy value', onclick: e => SC.copyText(r.value, e.currentTarget) });
+    parts.push(h('dl', { class: 'rec' },
+      h('dt', { text: 'Type' }), h('dd', { text: r.type }),
+      h('dt', { text: r.type === 'Header' ? 'Header' : 'Name' }), h('dd', { text: r.name }),
+      h('dt', { text: 'Value' }), h('dd', { text: r.value }),
+      copyBtn));
+  }
+  if (fx && fx.steps && fx.steps.length) parts.push(h('ol', {}, fx.steps.map(s => h('li', { text: s }))));
+  if (fx && fx.note) parts.push(h('p', { class: 'note', text: fx.note }));
+  if (f.list && f.list.length) {
+    parts.push(h('ul', { class: 'list' }, f.list.slice(0, 200).map(x => h('li', { text: listItem(x) }))));
+    if (f.list.length > 200) parts.push(h('p', { class: 'note', text: `…and ${f.list.length - 200} more in the report file.` }));
+  }
+  return h('div', { class: 'fix' }, parts);
+}
+
+function findingEl(f) {
+  const head = [h('span', { class: 'pill', text: STATUS_WORD[f.status] }), h('span', { class: 'ft', text: f.title })];
+  const detail = h('p', { class: 'fd', text: f.detail });
+  const fix = fixBlock(f);
+  if (!fix) return h('div', { class: `f ${f.status}`, 'data-id': f.id }, h('div', { class: 'fh' }, head), detail);
+  return h('details', { class: `f ${f.status}`, 'data-id': f.id, open: f.status === 'fail' }, h('summary', {}, head), detail, fix);
+}
+
+SC.render = function (state) {
+  const { dns, webFindings } = state;
+  const findings = [...dns.findings, ...webFindings];
+  if (!webFindings.length) findings.push({ id: 'web.pending', area: 'site', status: 'info', penalty: 0,
+    title: 'Website checks not run yet', detail: 'Run seccheckr.py (see "Add the website checks" below) and open its report here to grade the certificate, headers and links.' });
+  const g = SC.grade(findings);
+  const ctx = dns.ctx;
+
+  $('#card').className = `card g-${g.letter}`;
+  $('#letter').textContent = g.letter;
+  $('#score').textContent = `${g.score} / 100`;
+  $('#kicker').textContent = webFindings.length ? 'Full grade: email, DNS and website' : 'Email and DNS grade';
+  $('#verdict').textContent = dns.domain;
+  const counts = $('#counts');
+  counts.replaceChildren(
+    h('b', { class: g.fail ? 'bad' : '', text: `${g.fail} to fix` }), ', ',
+    h('b', { text: `${g.warn} to improve` }), `, ${g.pass} passed`);
+  const bits = [];
+  if (ctx.dnsHost) bits.push(`DNS at ${ctx.dnsHost.name}`);
+  if (ctx.mailHost) bits.push(`email at ${ctx.mailHost.name}`);
+  bits.push(`checked ${state.at.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`);
+  if (state.web) bits.push(`website scanned ${new Date(state.web.scanned_at).toLocaleDateString([], { dateStyle: 'medium' })}`);
+  $('#hosts').textContent = bits.join(' · ');
+
+  const ranked = SC.rank(findings);
+  const top = ranked.filter(f => f.status === 'fail').slice(0, 3);
+  const firsts = top.length ? top : ranked.filter(f => f.status === 'warn').slice(0, 3);
+  $('#first').replaceChildren(...(firsts.length ? [
+    h('h3', { class: 'firstfix', text: top.length ? 'Fix these first' : 'Nothing urgent. Worth improving:' }),
+    h('ol', {}, firsts.map(f => h('li', { text: f.title }))),
+  ] : [h('h3', { class: 'firstfix', text: 'Nothing to fix. Nice work.' })]));
+
+  $('#areas').replaceChildren(...AREAS.map(a => {
+    const list = ranked.filter(f => f.area === a.id);
+    if (!list.length) return null;
+    return h('section', { class: 'area', 'data-area': a.id },
+      h('h3', {}, a.name, h('span', { text: a.blurb })),
+      list.map(findingEl));
+  }).filter(Boolean));
+  document.title = `${dns.domain}: ${g.letter} · SecCheckr`;
+};
+// Wiring: the form, the shareable #d=domain link, and opening a CLI report file.
+
+const state = { domain: null, dns: null, web: null, webFindings: [], at: null };
+let runId = 0;
+
+function showErr(sel, msg) {
+  const el = $(sel);
+  el.textContent = msg || '';
+  el.hidden = !msg;
+}
+
+function hashDomain() {
+  const d = new URLSearchParams(location.hash.slice(1)).get('d');
+  return d ? d.trim() : '';
+}
+
+async function run(raw) {
+  showErr('#err', '');
+  let domain;
+  try { domain = SC.normalizeDomain(raw); } catch (e) { showErr('#err', e.message); return; }
+  const id = ++runId;
+  $('#domain').value = domain;
+  if (hashDomain() !== domain) history.replaceState(null, '', `#d=${domain}`);
+  if (state.web && state.web.domain !== domain) { state.web = null; state.webFindings = []; }
+  let n = 0;
+  const busyText = $('#busyText');
+  busyText.textContent = `Checking ${domain}…`;
+  $('#busy').hidden = false;
+  $('#go').disabled = true;
+  const resolve = SC.makeResolver((url, init) => fetch(url, init), SC.RESOLVERS,
+    () => { n++; busyText.textContent = `Checking ${domain}… ${n} lookups`; });
+  try {
+    const dns = await SC.scanDns(domain, resolve);
+    if (id !== runId) return;
+    Object.assign(state, { domain, dns, at: new Date() });
+    SC.render(state);
+    $('#report').hidden = false;
+    $('#cmd').textContent = `python seccheckr.py ${domain}`;
+    $('#report').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  } catch (e) {
+    if (id !== runId) return;
+    $('#report').hidden = true;
+    showErr('#err', e.code === 'NXDOMAIN' ? e.message
+      : 'Couldn\'t reach the public DNS resolvers (Cloudflare and Google). A network filter or ad blocker may be blocking them; try another network.');
+  } finally {
+    if (id === runId) { $('#busy').hidden = true; $('#go').disabled = false; }
+  }
+}
+
+$('#form').addEventListener('submit', e => { e.preventDefault(); run($('#domain').value); });
+$('#rerun').addEventListener('click', () => state.domain && run(state.domain));
+$('#share').addEventListener('click', e => SC.copyText(location.href, e.currentTarget));
+for (const b of document.querySelectorAll('[data-copy]')) {
+  b.addEventListener('click', e => SC.copyText($(b.dataset.copy).textContent, e.currentTarget));
+}
+window.addEventListener('hashchange', () => {
+  const d = hashDomain();
+  if (d && d !== state.domain) run(d);
+});
+
+$('#file').addEventListener('change', async e => {
+  showErr('#fileErr', '');
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  if (file.size > 20 * 1024 * 1024) { showErr('#fileErr', 'That file is too big to be a SecCheckr report.'); return; }
+  let report;
+  try { report = SC.readReport(await file.text()); } catch (err) { showErr('#fileErr', err.message); return; }
+  state.web = report;
+  state.webFindings = SC.webFindings(report);
+  if (state.domain === report.domain && state.dns) SC.render(state);
+  else await run(report.domain);   // keeps state.web, since the domains now match
+  $('#report').scrollIntoView({ block: 'start' });
+});
+
+const initial = hashDomain();
+if (initial) run(initial);
+})();
+</script>
+</body>
+</html>
